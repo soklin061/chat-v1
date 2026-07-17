@@ -63,6 +63,16 @@ export default function MainChatDashboard({ user }) {
   const activeRoomIdRef = useRef(activeRoomId);
   const appLoadTimeRef = useRef(Date.now());
   const processedMessageIdsRef = useRef(new Set());
+  const [toast, setToast] = useState(null);
+
+  // Auto-dismiss toast notification after 4 seconds
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
@@ -188,6 +198,21 @@ export default function MainChatDashboard({ user }) {
               ...prev,
               [room.id]: (prev[room.id] || 0) + 1
             }));
+
+            // Trigger in-app toast alert
+            const partnerEmail = room.id.includes('_') 
+              ? room.id.split('_').find(e => e !== user.email.toLowerCase())
+              : '';
+            const toastTitle = room.isGroup 
+              ? `Group: ${room.name}`
+              : `Message from ${partnerEmail || msg.senderName || msg.senderEmail || 'User'}`;
+            
+            setToast({
+              id: msg.id,
+              title: toastTitle,
+              body: msg.text,
+              roomId: room.id
+            });
           }
         }
       });
@@ -323,6 +348,41 @@ export default function MainChatDashboard({ user }) {
           <HomeDashboard user={user} rooms={rooms} unreadCounts={unreadCounts} />
         )}
       </div>
+
+      {/* 🍞 In-App Floating Toast Notification */}
+      {toast && (
+        <div 
+          onClick={() => {
+            setActiveRoomId(toast.roomId);
+            setToast(null);
+          }}
+          className="fixed top-4 left-4 right-4 md:left-auto md:right-4 md:w-96 z-50 bg-white/85 backdrop-blur-md border border-slate-200/60 p-4 rounded-2xl shadow-xl flex items-start gap-3 cursor-pointer hover:bg-slate-50 transition-all transform animate-slide-in-down"
+        >
+          {/* Icon */}
+          <div className="p-2 bg-indigo-50 rounded-xl text-indigo-600 flex-shrink-0 animate-swing-once">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+          </div>
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <h4 className="text-xs font-bold text-slate-800 truncate">{toast.title}</h4>
+            <p className="text-xs text-slate-500 truncate mt-0.5">{toast.body}</p>
+          </div>
+          {/* Close Button */}
+          <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              setToast(null);
+            }}
+            className="text-slate-400 hover:text-slate-600 p-1 hover:bg-slate-100 rounded-lg transition-colors flex-shrink-0"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

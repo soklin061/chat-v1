@@ -5,3 +5,31 @@
   --color-primary-dark: #237A79;
   --color-primary-light: #56B8B7;
 }
+
+@keyframes slide-in-down {
+  0% {
+    transform: translateY(-1rem) scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes swing {
+  0%, 100% { transform: rotate(0); }
+  10% { transform: rotate(15deg); }
+  20% { transform: rotate(-10deg); }
+  30% { transform: rotate(5deg); }
+  40% { transform: rotate(-5deg); }
+  50% { transform: rotate(0); }
+}
+
+.animate-slide-in-down {
+  animation: slide-in-down 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-swing-once {
+  animation: swing 0.8s ease-in-out;
+}

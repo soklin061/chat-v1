@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { auth, googleProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from './firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, signInWithRedirect, getRedirectResult } from 'firebase/auth';
 
 // Core Application Component Imports
 import Auth from './components/Auth';
@@ -18,7 +18,16 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login'); 
   const [authError, setAuthError] = useState('');
 
+  // Handle Auth Redirects and State changes on mount
   useEffect(() => {
+    // 1. Process Google Redirect Logins (for mobile devices)
+    getRedirectResult(auth)
+      .catch((error) => {
+        console.error("Google Redirect Sign-In Error:", error);
+        setAuthError(error.message);
+      });
+
+    // 2. Listen to normal authentication state changes
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoading(false);
@@ -26,7 +35,20 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  const loginWithGoogle = () => signInWithPopup(auth, googleProvider);
+  const loginWithGoogle = async () => {
+    setAuthError('');
+    try {
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      if (isMobile) {
+        await signInWithRedirect(auth, googleProvider);
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      setAuthError(error.message);
+    }
+  };
   
   const handleEmailAuth = async (e) => {
     e.preventDefault();
